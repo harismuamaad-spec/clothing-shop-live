@@ -214,3 +214,37 @@ revoke execute on function public.lock_shop(), public.sale_json(public.sales), p
 grant execute on function public.get_shop(), public.add_product(jsonb), public.update_product(text, jsonb),
   public.restock_product(text, int), public.delete_product(text), public.record_sale(text, int, text, numeric, text),
   public.save_settings(jsonb), public.replace_shop(jsonb), public.init_shop(jsonb) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Added 2026-12-18: private shop + no duplicate products on any code path
+-- (already applied to the live project via migrations)
+-- ---------------------------------------------------------------------------
+create or replace function public.products_block_duplicates() returns trigger
+language plpgsql set search_path to 'public' as $$
+declare clash text;
+begin
+  select id into clash from public.products
+   where user_id = new.user_id and id <> new.id and size = new.size
+     and lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) = lower(regexp_replace(btrim(new.name), '\s+', ' ', 'g'))
+   limit 1;
+  if clash is not null then
+    raise exception 'This product is already in stock in the same size (%). Use Restock to add more units.', clash;
+  end if;
+  return new;
+end $$;
+create trigger products_block_duplicates before insert or update of name, size on public.products
+  for each row execute function public.products_block_duplicates();
+
+-- Only emails on this list can ever get an account. Add a staff email here, then create the user.
+create table public.allowed_signups (email text primary key, added_at timestamptz not null default now());
+alter table public.allowed_signups enable row level security;
+create function public.block_public_signups() returns trigger
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  if not exists (select 1 from public.allowed_signups where email = lower(new.email)) then
+    raise exception 'Sign-ups are closed. Ask the shop owner to add your account.';
+  end if;
+  return new;
+end $$;
+create trigger block_public_signups before insert on auth.users
+  for each row execute function public.block_public_signups();

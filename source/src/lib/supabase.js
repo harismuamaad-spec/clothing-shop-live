@@ -130,14 +130,6 @@ export async function signIn(email, password) {
   setSession(toSession(await request('/auth/v1/token?grant_type=password', { email, password })));
 }
 
-/** Returns false when Supabase wants the email address confirmed before the first sign in. */
-export async function signUp(email, password) {
-  const r = await request('/auth/v1/signup', { email, password });
-  if (!r?.access_token) return false;
-  setSession(toSession(r));
-  return true;
-}
-
 export async function signOut() {
   const token = session?.accessToken;
   setSession(null);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Logo } from './ui/Logo.jsx';
-import { cloudEnabled, configError, getSession, onSessionChange, signIn, signUp } from '../lib/supabase.js';
+import { cloudEnabled, configError, getSession, onSessionChange, signIn } from '../lib/supabase.js';
 import { Button, Field } from './ui/index.jsx';
 
 /** With Supabase configured, shows the sign-in screen until a user is signed in. */
@@ -13,7 +13,6 @@ export function AuthGate({ children }) {
 }
 
 function SignIn() {
-  const [mode, setMode] = useState('in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
@@ -31,11 +30,7 @@ function SignIn() {
     if (Object.keys(found).length) return;
     setBusy(true);
     try {
-      if (mode === 'in') await signIn(email.trim(), password);
-      else if (!(await signUp(email.trim(), password))) {
-        setMode('in');
-        setMessage({ text: 'Check your email and confirm the address, then sign in.' });
-      }
+      await signIn(email.trim(), password);
     } catch (error) {
       setMessage({ text: error.message, bad: true });
     } finally {
@@ -51,16 +46,14 @@ function SignIn() {
           <p className="brand-sub">Attire</p>
         </div>
         <div>
-          <h1 className="text-lg font-semibold">{mode === 'in' ? 'Sign in to your shop' : 'Create a shop account'}</h1>
+          <h1 className="text-lg font-semibold">Sign in to your shop</h1>
           <p className="text-sm text-muted">Stock and Sales Record</p>
         </div>
         <Field label="Email" error={errors.email}>{(a) => <input {...a} name="email" type="email" autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
-        <Field label="Password" error={errors.password}>{(a) => <input {...a} name="password" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} className="input" value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>
+        <Field label="Password" error={errors.password}>{(a) => <input {...a} name="password" type="password" autoComplete="current-password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>
         {message && <p role="alert" className={`text-sm ${message.bad ? 'text-bad' : 'text-muted'}`}>{message.text}</p>}
-        <Button type="submit" variant="primary" className="w-full" disabled={busy}>{busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : 'Create account'}</Button>
-        <button type="button" className="link text-sm" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setMessage(null); setErrors({}); }}>
-          {mode === 'in' ? 'New here? Create an account' : 'Already have an account? Sign in'}
-        </button>
+        <Button type="submit" variant="primary" className="w-full" disabled={busy}>{busy ? 'Please wait…' : 'Sign in'}</Button>
+        <p className="text-xs text-muted">Private shop. Accounts are added by the shop owner.</p>
       </form>
     </main>
   );

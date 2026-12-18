@@ -6,6 +6,8 @@ export const MAX_PRICE = 10_000_000;
 export const isWholeNumber = (text) => /^\d+$/.test(text.trim());
 const isMoney = (text) => /^\d+(\.\d{1,2})?$/.test(text.trim());
 
+const norm = (t) => t.trim().replace(/\s+/g, ' ').toLowerCase();
+
 export function validateProduct(input, products, editingId, quantitySold = 0) {
     const errors = {};
     const name = input.name.trim();
@@ -13,8 +15,8 @@ export function validateProduct(input, products, editingId, quantitySold = 0) {
         errors.name = 'Enter a product name of at least 2 characters.';
     else if (name.length > 80)
         errors.name = 'Keep the name under 80 characters.';
-    else if (products.some((p) => p.id !== editingId && p.name.toLowerCase() === name.toLowerCase() && p.size === input.size && p.category === input.category))
-        errors.name = 'This product already exists in the same category and size.';
+    else if (products.some((p) => p.id !== editingId && norm(p.name) === norm(name) && p.size === input.size))
+        errors.name = editingId ? 'This product is already in stock in the same size.' : 'This product is already in stock in the same size. Use Restock to add more units.';
     if (!CATEGORIES.includes(input.category))
         errors.category = 'Choose a category.';
     if (!SIZES.includes(input.size))
